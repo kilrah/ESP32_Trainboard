@@ -6,11 +6,9 @@
 #include <HTTPClient.h>
 #include <ArduinoJSON.h>
 #include <elapsedMillis.h>
+#include "credentials.h"
 
 // Config
-const char* DATA_URL = "";
-const char* SSID = "";
-const char* PASS = "";
 const char* ntpServer  = "europe.pool.ntp.org";
 
 const uint32_t GMT_OFFSET = 3600;
