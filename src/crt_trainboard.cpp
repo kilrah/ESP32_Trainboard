@@ -1,0 +1,205 @@
+#include <LovyanGFX.hpp>
+#include "display.h"
+#include "crt_trainboard.h"
+#include "fonts.h"
+#include "WiFi.h"
+#include <HTTPClient.h>
+#include <ArduinoJSON.h>
+#include <elapsedMillis.h>
+
+// Config
+const char* DATA_URL = "";
+const char* SSID = "";
+const char* PASS = "";
+const char* ntpServer  = "europe.pool.ntp.org";
+
+const uint32_t GMT_OFFSET = 3600;
+const uint32_t REFRESH_INTERVAL_S = 60;
+const uint16_t DELAYED_COLOR = 0xCA8A;
+
+// Graphics placement
+const int clock_separator_x = 200;
+const int title_line_height = 40;
+const int pos_title_y = 6;
+const int pos_station_x = 10;
+const int pos_clock_x = 215;
+const int row_height = 25;
+const int first_line_y = 42;
+const int first_column_x = 5;
+const int second_column_x = first_column_x + 88;
+const int third_column_x = 295;
+const int first_separator_x = first_column_x+80;
+const int second_separator_x = third_column_x-5;
+
+// Fonts
+static const lgfx::U8g2font helvR14_tf ( u8g2_font_helvR14_tf );
+static const lgfx::U8g2font helvR18_tf ( u8g2_font_helvR18_tf );
+
+// Globals
+LGFX display;
+JsonDocument doc;
+elapsedMillis dataRefresh = 0;
+
+void setup(void)
+{
+  Serial.begin(115200);
+  WiFi.begin(SSID, PASS);
+  display.setColorDepth(lgfx::color_depth_t::rgb565_2Byte); // RGB565 65536 colors
+  //display.setColorDepth(lgfx::color_depth_t::grayscale_8bit); // Grayscale
+
+  display.init();
+  display.setFont(&helvR14_tf);
+  display.println("Connecting...");
+
+  while(WiFi.status() != WL_CONNECTED)
+    yield();
+
+  display.println("Fetching data...");
+
+  // Get RTC time
+  configTime(GMT_OFFSET, 0, ntpServer);
+  dataRefresh = 100000;
+}
+
+void loop(void)
+{
+  if (dataRefresh > REFRESH_INTERVAL_S * 1000) {
+    dataRefresh = 0;
+
+    display.setFont(&helvR14_tf);
+    display.setTextColor(TFT_WHITE, TFT_BLACK);
+    
+    HTTPClient http;
+    http.begin(DATA_URL);
+    int httpResponseCode = http.GET();
+    if (httpResponseCode <= 0) {
+      display.clear();
+      display.println("HTTP Error:");
+      display.println(httpResponseCode);
+    }
+    else {
+      String data = http.getString();
+      DeserializationError error = deserializeJson(doc, data);
+      if(error) {
+        display.clear();
+        display.println("Failed to read json:");
+        display.println(error.f_str());
+      }
+      else {
+        serializeJsonPretty(doc, Serial);
+        drawTable();
+      }
+    }
+  }
+  drawTime();
+}
+
+void drawTable()
+{
+  display.clear();
+
+  display.drawRect(0, 0, display.width(), display.height(), TFT_YELLOW);  // Outer frame
+  display.drawRect(0, 0, display.width(), title_line_height, TFT_YELLOW); // Title bar
+  display.drawLine(clock_separator_x, 0, clock_separator_x, title_line_height-1, TFT_YELLOW);   // Title bar separator
+
+  // Line bars
+  for(uint8_t i = 1; i <= 7; i++) {
+    const uint32_t y = title_line_height+i*row_height;
+    display.drawLine(0, y, display.width(), y, TFT_YELLOW);
+  }
+
+  // Station name
+  display.setTextColor(TFT_WHITE, TFT_BLACK);
+  display.setCursor(pos_station_x, pos_title_y);
+  display.setFont(&helvR18_tf);
+  const char* station = doc["station"];
+  if(station == NULL) {
+    display.print("No station!");
+    return;
+  }
+  else {
+    display.print(station);
+  }
+    
+  // Get number of data lines
+  int numItems = doc["data"].size();
+
+  // Display data lines
+  display.setFont(&helvR14_tf);
+  for(uint8_t i = 0; i < min(numItems, 8); i++) {
+    const uint32_t y = first_line_y+i*row_height;
+
+    const char* dest = doc["data"][i]["dest"];
+    const char* depTime = doc["data"][i]["dep"];
+    const char* platform = doc["data"][i]["pf"];
+    const char* delayed = doc["data"][i]["del"];
+
+    // Skip line if data is invalid
+    if(dest == NULL || depTime == NULL|| platform == NULL || delayed == NULL) {
+      display.setCursor(second_column_x, y);
+      display.print("Invalid line");
+      continue;
+    }
+
+    display.setCursor(first_column_x, y);
+    display.print(depTime);
+    if(strcmp(delayed, "") > 0) {
+      display.setTextColor(DELAYED_COLOR, TFT_BLACK);
+      display.print("+");
+      display.print(delayed);
+      display.setTextColor(TFT_WHITE, TFT_BLACK);
+    }
+    display.setCursor(second_column_x, y);
+    display.print(dest);
+    display.setCursor(third_column_x, y);
+    display.print(platform);
+  }
+
+  // Column separators
+  display.drawLine(first_separator_x, title_line_height, first_separator_x, display.height(), TFT_YELLOW);
+  display.drawLine(second_separator_x, title_line_height, second_separator_x, display.height(), TFT_YELLOW);
+}
+
+void drawTime()
+{
+  char timestr[] = "00:00:00";
+  getTimeStr(timestr);
+    
+  display.setFont(&helvR18_tf);
+  display.setTextColor(TFT_GREEN, TFT_BLACK);
+  display.setCursor(pos_clock_x, pos_title_y);
+  display.print(timestr);
+}
+
+// Pulls the time from the ESP32's onboard RTC
+time_t getRTCTime()
+{
+  // create time holder variables
+  time_t t;
+  timeval tval;
+
+  // get time from the RTC
+  gettimeofday(&tval, NULL);
+
+  // convert to time values we can actually use
+  t = tval.tv_sec;          // seconds since epoch
+  localtime(&t); // time struct
+
+  // return seconds since epoch
+  return t;
+}
+
+void getTimeStr(char* timestr)
+{
+  time_t s = getRTCTime();
+  struct tm * _tmi = localtime(&s);
+
+  timestr[0] = '0' + (_tmi->tm_hour / 10);
+  timestr[1] = '0' + (_tmi->tm_hour % 10);
+
+  timestr[3] = '0' + (_tmi->tm_min / 10);
+  timestr[4] = '0' + (_tmi->tm_min % 10);
+
+  timestr[6] = '0' + (_tmi->tm_sec / 10);
+  timestr[7] = '0' + (_tmi->tm_sec % 10);
+}
