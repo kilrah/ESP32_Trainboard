@@ -1,0 +1,15 @@
+{
+    "station": {
+      "name": true
+    },
+    "stationboard": [
+      {
+        "stop": {
+          "departure": true,
+          "delay": true,
+          "platform": true
+        },
+        "to": true
+      }
+    ]
+  }

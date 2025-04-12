@@ -36,6 +36,9 @@ static const lgfx::U8g2font helvR18_tf ( u8g2_font_helvR18_tf );
 // Globals
 LGFX display;
 JsonDocument doc;
+JsonDocument filter;
+JsonObject filter_stationboard_0;
+JsonObject filter_stationboard_0_stop;
 elapsedMillis dataRefresh = 0;
 
 void setup(void)
@@ -57,6 +60,15 @@ void setup(void)
   // Get RTC time
   configTime(GMT_OFFSET, 0, ntpServer);
   dataRefresh = 100000;
+
+  // Filter, see https://arduinojson.org/v7/assistant and cff_filter.json
+  filter["station"]["name"] = true;
+  filter_stationboard_0 = filter["stationboard"].add<JsonObject>();
+  filter_stationboard_0_stop = filter["stationboard"][0]["stop"].to<JsonObject>();
+  filter_stationboard_0_stop["departure"] = true;
+  filter_stationboard_0_stop["delay"] = true;
+  filter_stationboard_0_stop["platform"] = true;
+  filter_stationboard_0["to"] = true;
 }
 
 void loop(void)
@@ -72,20 +84,30 @@ void loop(void)
     int httpResponseCode = http.GET();
     if (httpResponseCode <= 0) {
       display.clear();
+      display.setCursor(pos_station_x, pos_title_y);
       display.println("HTTP Error:");
       display.println(httpResponseCode);
     }
     else {
-      String data = http.getString();
-      DeserializationError error = deserializeJson(doc, data);
+      WiFiClient stream = http.getStream();
+      DeserializationError error = deserializeJson(doc, stream, DeserializationOption::Filter(filter));
+      http.end();
       if(error) {
         display.clear();
+        display.setCursor(pos_station_x, pos_title_y);
         display.println("Failed to read json:");
         display.println(error.f_str());
       }
       else {
         serializeJsonPretty(doc, Serial);
-        drawTable();
+        if(!doc.isNull()) {
+          drawTable();
+        }
+        /*else {
+          display.clear();
+          display.setCursor(pos_station_x, pos_title_y);
+          display.println("No content");
+        }*/
       }
     }
   }
@@ -95,7 +117,6 @@ void loop(void)
 void drawTable()
 {
   display.clear();
-
   display.drawRect(0, 0, display.width(), display.height(), TFT_YELLOW);  // Outer frame
   display.drawRect(0, 0, display.width(), title_line_height, TFT_YELLOW); // Title bar
   display.drawLine(clock_separator_x, 0, clock_separator_x, title_line_height-1, TFT_YELLOW);   // Title bar separator
@@ -103,14 +124,14 @@ void drawTable()
   // Line bars
   for(uint8_t i = 1; i <= 7; i++) {
     const uint32_t y = title_line_height+i*row_height;
-    display.drawLine(0, y, display.width(), y, TFT_YELLOW);
+    display.drawLine(0, y, display.width()-1, y, TFT_YELLOW);
   }
 
   // Station name
   display.setTextColor(TFT_WHITE, TFT_BLACK);
   display.setCursor(pos_station_x, pos_title_y);
   display.setFont(&helvR18_tf);
-  const char* station = doc["station"];
+  const char* station = doc["station"]["name"];
   if(station == NULL) {
     display.print("No station!");
     return;
@@ -120,28 +141,31 @@ void drawTable()
   }
     
   // Get number of data lines
-  int numItems = doc["data"].size();
+  int numItems = doc["stationboard"].size();
 
   // Display data lines
   display.setFont(&helvR14_tf);
   for(uint8_t i = 0; i < min(numItems, 8); i++) {
     const uint32_t y = first_line_y+i*row_height;
 
-    const char* dest = doc["data"][i]["dest"];
-    const char* depTime = doc["data"][i]["dep"];
-    const char* platform = doc["data"][i]["pf"];
-    const char* delayed = doc["data"][i]["del"];
+    const char* dest = doc["stationboard"][i]["to"];
+    const char* depTime = doc["stationboard"][i]["stop"]["departure"];
+    const char* platform = doc["stationboard"][i]["stop"]["platform"];
+    int delayed = doc["stationboard"][i]["stop"]["delay"];
+    String deptimeFormatted(depTime);
+    deptimeFormatted = deptimeFormatted.substring(11, 16);
+    //Serial.printf("%s, %s, %s, %d\n", dest, depTime, platform, delayed);
 
     // Skip line if data is invalid
-    if(dest == NULL || depTime == NULL|| platform == NULL || delayed == NULL) {
+    if(dest == NULL || depTime == NULL|| platform == NULL) {
       display.setCursor(second_column_x, y);
       display.print("Invalid line");
       continue;
     }
 
     display.setCursor(first_column_x, y);
-    display.print(depTime);
-    if(strcmp(delayed, "") > 0) {
+    display.print(deptimeFormatted);
+    if(delayed > 0) {
       display.setTextColor(DELAYED_COLOR, TFT_BLACK);
       display.print("+");
       display.print(delayed);
