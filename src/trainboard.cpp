@@ -12,7 +12,7 @@
 #include <elapsedMillis.h>
 #include <Button.h>
 #include <Preferences.h>
-#include "credentials.h"
+#include <WiFiManager.h>
 
 // Data source
 // Find CFF IDs at e.g. http://transport.opendata.ch/v1/locations?query=Zurich
@@ -89,6 +89,7 @@ elapsedMillis dataRefresh;
 Button btn(BUTTON_PIN);
 int selectedStation;
 Preferences prefs;
+WiFiManager wm;
 
 void setup(void)
 {
@@ -106,7 +107,7 @@ void setup(void)
   display.init();
   display.setFont(&helvR14_tf);
   display.println("Connecting...");
-  WiFi.begin(SSID, PASS);
+  wm.autoConnect("Trainboard");
   while(WiFi.status() != WL_CONNECTED)
     yield();
 
