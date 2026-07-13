@@ -64,19 +64,19 @@ static const lgfx::U8g2font helvR18_tf(u8g2_font_helvR18_tf);
   const int line_count = 8;
   const int clock_separator_x = 200;
   const int title_line_height = 40;
-  const int pos_station_y = 4;
+  const int pos_station_y = 5;
   const int pos_station_x = 10;
-  const int pos_clock_x = 215;
+  const int pos_clock_x = 220;
   const int row_height = 25;
   const int first_line_y = 42;
   const int time_column_x = 4;
   const int after_time_separator_x = time_column_x + 80;
   const int after_trainid_separator_x = after_time_separator_x; // Dummy for missing trainid column
   const int destination_column_x = after_time_separator_x + 4;
-  const int platform_column_x = 260;
+  const int platform_column_x = 265;
   const int after_destination_separator_x = platform_column_x-5;
   const int frame_bottom = first_line_y+(line_count*row_height)-1;
-  const unsigned int max_dest_length = 17;
+  const unsigned int max_dest_length = 19;
 #endif
 
 // Globals
