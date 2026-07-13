@@ -61,7 +61,7 @@ static const lgfx::U8g2font helvR18_tf(u8g2_font_helvR18_tf);
   // Composite output from ESP32 DAC (pin 25)
   const bool display_trainid = false;
   const int trainid_column_x = 0;
-  const int line_count = 7;
+  const int line_count = 8;
   const int clock_separator_x = 200;
   const int title_line_height = 40;
   const int pos_station_y = 4;

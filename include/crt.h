@@ -17,8 +17,8 @@ class LGFX : public lgfx::LGFX_Device
             cfg.memory_height = 260; // Output resolution height
 
             // Set the resolution to be used;
-            cfg.panel_width = 320; // Actual width to be used (set the same value as memory_width or a value smaller than memory_width)
-            cfg.panel_height = 240; // Actual height to be used (set the same value as memory_height or a value smaller than memory_height)
+            cfg.panel_width = 330; // Actual width to be used (set the same value as memory_width or a value smaller than memory_width)
+            cfg.panel_height = 250; // Actual height to be used (set the same value as memory_height or a value smaller than memory_height)
 
             // Set the display position offset;
             cfg.offset_x = 16; // Amount to shift the display position to the right (initial value 0)
