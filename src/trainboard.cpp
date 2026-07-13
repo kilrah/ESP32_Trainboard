@@ -49,7 +49,7 @@ static const lgfx::U8g2font helvR18_tf(u8g2_font_helvR18_tf);
   const int row_height = 25;
   const int first_line_y = 42;
   const int time_column_x = 5;
-  const int after_time_separator_x = time_column_x + 80;
+  const int after_time_separator_x = time_column_x + 90;
   const int trainid_column_x = after_time_separator_x + 4;
   const int after_trainid_separator_x = after_time_separator_x + 110;
   const int destination_column_x = after_trainid_separator_x + 4;
@@ -132,6 +132,7 @@ void setup(void)
   // Trigger initial fetch
   dataRefresh = (REFRESH_INTERVAL_S-1) * 1000;
   display.println("Fetching data...");
+  display.setBrightness(255);
 }
 
 void loop(void)
