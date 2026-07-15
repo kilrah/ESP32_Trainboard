@@ -146,23 +146,24 @@ void loop(void)
     HTTPClient http;
     // Craft URL with runtime params
     String URL = String(DATA_URL) + String("?id=") + String(stationList[selectedStation]) + String("&limit=") + String(line_count);
-    //Serial.println(URL);
+    Serial.println(URL);
     http.useHTTP10(true); // HTTP 1.0 for reliable json parsing, see https://arduinojson.org/v7/how-to/use-arduinojson-with-httpclient/#how-to-parse-a-json-document-from-an-http-response
     http.begin(URL);
     int httpResponseCode = http.GET();
     if (httpResponseCode <= 0) {
       display.clear();
-      display.setCursor(pos_station_x, pos_station_y);
+      display.setCursor(0, pos_station_y);
       display.println("HTTP Error:");
       display.println(httpResponseCode);
     }
     else {
       // Stream data into parser
+      Serial.printf("Original json length: %ld\n", http.getSize());
       WiFiClient stream = http.getStream();
       DeserializationError error = deserializeJson(doc, stream, DeserializationOption::Filter(filter));
       if(error) {
         display.clear();
-        display.setCursor(pos_station_x, pos_station_y);
+        display.setCursor(0, pos_station_y);
         display.println("Failed to read json:");
         display.println(error.f_str());
       }
@@ -170,6 +171,7 @@ void loop(void)
         //serializeJsonPretty(doc, Serial);
         // Only display if we actually got valid data
         if(!doc.isNull()) {
+          Serial.printf("Filtered json length: %d\n", measureJson(doc));
           drawTable();
         }
         else {
