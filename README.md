@@ -2,6 +2,7 @@
 
 Simple PlatformIO project to display a Swiss train station departure board.  
 
+![Demo image](https://github.com/kilrah/ESP32_Trainboard/blob/master/images/IMG_20260718_161126.jpg)
 
 Data provided by http://transport.opendata.ch is streamed and filtered through the [ArduinoJSON](https://github.com/bblanchon/ArduinoJson) library and displayed using  [LovyanGFX](https://github.com/lovyan03/LovyanGFX).
 Uses [WiFiManager](https://github.com/tzapu/WiFiManager) for initial network setup.
