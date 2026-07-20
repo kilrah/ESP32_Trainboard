@@ -17,7 +17,7 @@
 #include <WiFiManager.h>
 
 // Data source
-// Find CFF IDs at e.g. http://transport.opendata.ch/v1/locations?query=Zurich
+// Find station IDs at e.g. http://transport.opendata.ch/v1/locations?query=Zurich
 const char* DATA_URL = "http://transport.opendata.ch/v1/stationboard";
 
 // Station list
@@ -101,10 +101,10 @@ void setup(void)
   prefs.begin("trainboard");
   selectedStation = prefs.getInt("selectedStation", 0);
   // Check for overflow
-  if(selectedStation >= stationListLen)
+  if(selectedStation >= stationListLen || selectedStation < 0)
     selectedStation = 0;
 
-  // Init display and connect to Wi-Fi
+  // Init display and connect to Wi-Fi, open AP if no saved credentials
   display.init();
   display.setFont(&helvR14_tf);
   display.println("Connecting...");
@@ -150,6 +150,7 @@ void loop(void)
     Serial.println(URL);
     http.useHTTP10(true); // HTTP 1.0 for reliable json parsing, see https://arduinojson.org/v7/how-to/use-arduinojson-with-httpclient/#how-to-parse-a-json-document-from-an-http-response
     http.begin(URL);
+    // Send request and check for errors
     int httpResponseCode = http.GET();
     if (httpResponseCode <= 0) {
       display.clear();
@@ -159,7 +160,7 @@ void loop(void)
     }
     else {
       // Stream data into parser
-      Serial.printf("Original json length: %ld\n", http.getSize());
+      //Serial.printf("Original json length: %ld\n", http.getSize());
       WiFiClient stream = http.getStream();
       DeserializationError error = deserializeJson(doc, stream, DeserializationOption::Filter(filter));
       if(error) {
@@ -172,7 +173,7 @@ void loop(void)
         //serializeJsonPretty(doc, Serial);
         // Only display if we actually got valid data
         if(!doc.isNull()) {
-          Serial.printf("Filtered json length: %d\n", measureJson(doc));
+          //Serial.printf("Filtered json length: %d\n", measureJson(doc));
           drawTable();
         }
         else {
@@ -237,8 +238,9 @@ void drawTable()
     const char* category = doc["stationboard"][i]["category"];
     const char* number = doc["stationboard"][i]["number"];
     const int delayed = doc["stationboard"][i]["stop"]["delay"];
-    dest = String(dest).substring(0, max_dest_length);
+    dest = String(dest).substring(0, max_dest_length); // Truncate destination if needed
 
+    // Extract HH:MM from departure time string
     String deptimeFormatted(depTime);
     deptimeFormatted = deptimeFormatted.substring(11, 16);
     //Serial.printf("%s, %s, %s, %d\n", dest, depTime, platform, delayed);
@@ -313,6 +315,7 @@ time_t getRTCTime()
   return t;
 }
 
+// Create time string in HH:MM:SS format from the ESP32's onboard RTC
 void getTimeStr(char* timestr)
 {
   time_t s = getRTCTime();
