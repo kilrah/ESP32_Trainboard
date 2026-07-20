@@ -1,8 +1,10 @@
 #include <LovyanGFX.hpp>
-#if defined(GRAPHICS_ESP32_8048S070)
+#if defined(DISPLAY_SUNTON_8048S070)
   #include <lgfx_user/LGFX_Sunton_ESP32-8048S070.h>
-#elif defined(GRAPHICS_CRT)
+#elif defined(DISPLAY_CRT)
   #include "crt.h"
+#elif defined(DISPLAY_CYD)
+  #include <lgfx_ESP32_2432S028.h>
 #endif
 #include "trainboard.h"
 #include "fonts.h"
@@ -37,7 +39,7 @@ static const lgfx::U8g2font helvR14_tf(u8g2_font_helvR14_tf);
 static const lgfx::U8g2font helvR18_tf(u8g2_font_helvR18_tf);
 
 // Graphics placement
-#if defined(GRAPHICS_ESP32_8048S070)
+#if defined(GRAPHICS_800x480)
   // 800x480 7" LCD
   const bool display_trainid = true;
   const int line_count = 17;
@@ -57,16 +59,15 @@ static const lgfx::U8g2font helvR18_tf(u8g2_font_helvR18_tf);
   const int platform_column_x = after_destination_separator_x + 4;
   const int frame_bottom = first_line_y+(line_count*row_height)-1;
   const unsigned int max_dest_length = 42; // More than the API supplies anyway
-#elif defined(GRAPHICS_CRT)
-  // Composite output from ESP32 DAC (pin 25)
+#elif defined(GRAPHICS_320x240)
   const bool display_trainid = false;
   const int trainid_column_x = 0;
   const int line_count = 8;
   const int clock_separator_x = 200;
-  const int title_line_height = 40;
+  const int title_line_height = 39;
   const int pos_station_y = 5;
   const int pos_station_x = 10;
-  const int pos_clock_x = 220;
+  const int pos_clock_x = 215;
   const int row_height = 25;
   const int first_line_y = 42;
   const int time_column_x = 4;
@@ -226,7 +227,7 @@ void drawTable()
   // Display data lines
   display.setFont(&helvR14_tf);
   for(uint8_t i = 0; i < min(line_count, numItems); i++) {
-    const uint32_t text_y = first_line_y+i*row_height;
+    const uint32_t text_y = first_line_y+i*row_height-1;
     const uint32_t line_y = title_line_height+(i+1)*row_height;
 
     // Extract data
