@@ -5,4 +5,3 @@
 .vscode/ipch
 .vscode/settings.json
 .vscode/extensions.json
-include/credentials.h
